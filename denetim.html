@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAN YMM — Denetim Yönetimi</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--lacivert:#1B2D5B;--lacivert-koyu:#142246;--lacivert-acik:#2A4080;--turuncu:#F47920;--turuncu-acik:#FFF3E8;--bg:#F4F6FA;--surface:#FFFFFF;--border:#E2E8F0;--text:#1A202C;--text2:#4A5568;--radius:10px;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);--shadow-lg:0 4px 14px rgba(0,0,0,.1)}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+        /* Sidebar */
+        .sidebar{width:260px;background:var(--lacivert);color:#fff;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;transition:transform .3s}
+        .sidebar-logo{padding:28px 24px 24px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:12px}
+        .sidebar-logo .logo-icon{width:40px;height:40px;background:var(--turuncu);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff}
+        .sidebar-logo .logo-text{display:flex;flex-direction:column}
+        .sidebar-logo .logo-text span:first-child{font-size:18px;font-weight:700;color:var(--turuncu)}
+        .sidebar-logo .logo-text span:last-child{font-size:11px;color:rgba(255,255,255,.5);letter-spacing:1px}
+        .sidebar-nav{padding:16px 12px;flex:1}
+        .sidebar-nav a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;color:rgba(255,255,255,.65);text-decoration:none;font-size:14px;font-weight:500;margin-bottom:4px;transition:all .2s}
+        .sidebar-nav a:hover{background:var(--lacivert-koyu);color:#fff}
+        .sidebar-nav a.active{background:rgba(244,121,32,.15);color:var(--turuncu)}
+        .sidebar-nav a .nav-icon{width:20px;height:20px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+        .sidebar-nav a .nav-icon svg{width:20px;height:20px}
+        .sidebar-footer{padding:16px 20px;border-top:1px solid rgba(255,255,255,.08);font-size:12px;color:rgba(255,255,255,.35)}
+
+        .main{margin-left:260px;flex:1;min-height:100vh}
+        .topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between}
+        .topbar h1{font-size:20px;font-weight:700;color:var(--lacivert)}
+        .hamburger{display:none;background:none;border:none;cursor:pointer;color:var(--lacivert);margin-right:12px}
+        .content{padding:28px 32px}
+
+        /* Buttons */
+        .btn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:all .2s;font-family:inherit}
+        .btn-primary{background:var(--turuncu);color:#fff}
+        .btn-primary:hover{background:#e06a10}
+        .btn-secondary{background:var(--lacivert);color:#fff}
+        .btn-secondary:hover{background:var(--lacivert-koyu)}
+        .btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}
+        .btn-outline:hover{border-color:var(--turuncu);color:var(--turuncu)}
+        .btn-sm{padding:6px 14px;font-size:12px}
+        .btn-danger{background:#E53E3E;color:#fff}
+        .btn-danger:hover{background:#C53030}
+
+        /* Toolbar */
+        .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+        .filters{display:flex;gap:10px;flex-wrap:wrap}
+        .filters select,.filters input{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;background:var(--surface);color:var(--text)}
+
+        /* Table */
+        .panel{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+        table{width:100%;border-collapse:collapse}
+        th{text-align:left;padding:12px 18px;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text2);background:var(--bg);font-weight:600}
+        td{padding:12px 18px;font-size:13px;border-bottom:1px solid var(--border);color:var(--text)}
+        tr:last-child td{border-bottom:none}
+        tr:hover td{background:rgba(244,121,32,.03)}
+        tr.clickable{cursor:pointer}
+
+        .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+        .badge-kritik{background:#FED7D7;color:#C53030}
+        .badge-beklemede{background:var(--turuncu-acik);color:#C05621}
+        .badge-tamamlandi{background:#C6F6D5;color:#276749}
+        .badge-devam{background:#BEE3F8;color:#2B6CB0}
+        .badge-oneri{background:#E9D8FD;color:#6B46C1}
+
+        /* Progress */
+        .progress-bar{width:100%;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+        .progress-bar .fill{height:100%;background:var(--turuncu);border-radius:3px;transition:width .3s}
+
+        /* Modal */
+        .modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;justify-content:center;align-items:flex-start;padding:40px 16px;overflow-y:auto}
+        .modal-overlay.open{display:flex}
+        .modal{background:var(--surface);border-radius:12px;width:100%;max-width:640px;box-shadow:var(--shadow-lg);animation:modalIn .25s ease}
+        @keyframes modalIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+        .modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+        .modal-header h2{font-size:17px;font-weight:700;color:var(--lacivert)}
+        .modal-close{background:none;border:none;font-size:22px;cursor:pointer;color:var(--text2);padding:4px}
+        .modal-body{padding:24px}
+        .modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+
+        .form-group{margin-bottom:16px}
+        .form-group label{display:block;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+        .form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:inherit;color:var(--text);background:var(--surface)}
+        .form-group textarea{resize:vertical;min-height:60px}
+        .form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--turuncu);box-shadow:0 0 0 3px rgba(244,121,32,.12)}
+
+        /* Detail Panel */
+        .detail-panel{display:none;margin-top:24px}
+        .detail-panel.open{display:block}
+        .detail-tabs{display:flex;gap:4px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0}
+        .detail-tabs button{background:none;border:none;padding:14px 18px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;font-family:inherit;transition:all .2s}
+        .detail-tabs button.active{color:var(--turuncu);border-bottom-color:var(--turuncu)}
+        .detail-tabs button:hover{color:var(--turuncu)}
+        .tab-content{display:none;padding:24px}
+        .tab-content.active{display:block}
+        .detail-body{background:var(--surface);border-radius:0 0 var(--radius) var(--radius);box-shadow:var(--shadow)}
+
+        /* Checklist */
+        .checklist-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+        .checklist-item:last-child{border-bottom:none}
+        .checklist-item select{padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit}
+        .checklist-item .cl-label{flex:1;font-size:13px;font-weight:500}
+        .checklist-item textarea{width:100%;margin-top:6px;padding:6px 8px;font-size:12px;border:1px solid var(--border);border-radius:6px;font-family:inherit;resize:vertical;min-height:32px}
+
+        /* Bulgu */
+        .bulgu-card{border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:12px}
+        .bulgu-card h4{font-size:14px;margin-bottom:6px;color:var(--lacivert)}
+
+        .detail-header{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface);border-radius:var(--radius) var(--radius) 0 0}
+        .detail-header h2{font-size:17px;font-weight:700;color:var(--lacivert)}
+
+        .sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99}
+
+        .empty-state{text-align:center;padding:40px 20px;color:var(--text2);font-size:14px}
+
+        @media(max-width:768px){
+            .sidebar{transform:translateX(-100%)}
+            .sidebar.open{transform:translateX(0)}
+            .sidebar-overlay.open{display:block}
+            .main{margin-left:0}
+            .hamburger{display:block}
+            .content{padding:20px 16px}
+            .topbar{padding:14px 16px}
+            .form-row{grid-template-columns:1fr}
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon">S</div>
+        <div class="logo-text"><span>SAN YMM</span><span>İŞ TAKİP SİSTEMİ</span></div>
+    </div>
+    <nav class="sidebar-nav">
+        <a href="index.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>Gösterge Paneli</a>
+        <a href="denetim.html" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg></span>Denetimler</a>
+        <a href="kdv-iade.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 100 4h4a2 2 0 110 4H8"/><path d="M12 6v2m0 8v2"/></svg></span>KDV İade</a>
+        <a href="mukellefler.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></span>Mükellefler</a>
+        <a href="personel.html"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="18" rx="2"/><path d="M8 7v10M12 7v10M16 7v10"/></svg></span>Personel</a>
+    </nav>
+    <div class="sidebar-footer">© 2026 SAN YMM</div>
+</aside>
+
+<div class="main">
+    <header class="topbar">
+        <div style="display:flex;align-items:center">
+            <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('open');document.getElementById('overlay').classList.toggle('open')">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <h1>Denetim Yönetimi</h1>
+        </div>
+    </header>
+
+    <div class="content">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="filters">
+                <select id="filtreTur"><option value="">Tüm Türler</option><option>Tam Tasdik</option><option>Aylık KDV Denetimi</option><option>Özel Amaçlı Rapor Denetimi</option></select>
+                <select id="filtreAsama"><option value="">Tüm Aşamalar</option><option>Planlama</option><option>Çalışma Kağıtları</option><option>Bulgular</option><option>Raporlama & Onay</option></select>
+                <select id="filtreDurum"><option value="">Tüm Durumlar</option><option>Devam Ediyor</option><option>Tamamlandı</option><option>Beklemede</option></select>
+            </div>
+            <button class="btn btn-primary" onclick="openNewModal()">+ Yeni Denetim</button>
+        </div>
+
+        <!-- List -->
+        <div class="panel" id="listPanel">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mükellef</th>
+                        <th>Tür</th>
+                        <th>Dönem</th>
+                        <th>Aşama</th>
+                        <th>İlerleme</th>
+                        <th>Sorumlu</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody id="denetimTbody"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">Henüz denetim kaydı bulunmuyor. "Yeni Denetim" butonuyla başlayın.</div>
+        </div>
+
+        <!-- Detail Panel -->
+        <div class="detail-panel" id="detailPanel">
+            <div class="detail-header">
+                <h2 id="detailTitle">Denetim Detayı</h2>
+                <div style="display:flex;gap:8px">
+                    <button class="btn btn-danger btn-sm" onclick="deleteDenetim()">Sil</button>
+                    <button class="btn btn-outline btn-sm" onclick="closeDetail()">Kapat</button>
+                </div>
+            </div>
+            <div class="detail-tabs">
+                <button class="active" onclick="switchTab(this,'tabPlanlama')">Planlama</button>
+                <button onclick="switchTab(this,'tabCalisma')">Çalışma Kağıtları</button>
+                <button onclick="switchTab(this,'tabBulgular')">Bulgular</button>
+                <button onclick="switchTab(this,'tabRapor')">Raporlama & Onay</button>
+            </div>
+            <div class="detail-body">
+                <!-- Tab 1: Planlama -->
+                <div class="tab-content active" id="tabPlanlama"></div>
+                <!-- Tab 2: Çalışma Kağıtları -->
+                <div class="tab-content" id="tabCalisma"></div>
+                <!-- Tab 3: Bulgular -->
+                <div class="tab-content" id="tabBulgular"></div>
+                <!-- Tab 4: Raporlama -->
+                <div class="tab-content" id="tabRapor"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- New Denetim Modal -->
+<div class="modal-overlay" id="newModal">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>Yeni Denetim Oluştur</h2>
+            <button class="modal-close" onclick="closeNewModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Denetim Türü *</label>
+                    <select id="fTur" required><option value="">Seçin</option><option>Tam Tasdik</option><option>Aylık KDV Denetimi</option><option>Özel Amaçlı Rapor Denetimi</option></select>
+                </div>
+                <div class="form-group">
+                    <label>Mükellef *</label>
+                    <select id="fMukellef" required><option value="">Seçin</option></select>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Denetim Yılı *</label>
+                    <input type="number" id="fYil" min="2020" max="2030" value="2026">
+                </div>
+                <div class="form-group">
+                    <label>Dönem (Ay)</label>
+                    <select id="fAy"><option value="">Yıllık</option><option>01</option><option>02</option><option>03</option><option>04</option><option>05</option><option>06</option><option>07</option><option>08</option><option>09</option><option>10</option><option>11</option><option>12</option></select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Sorumlu YMM / Personel *</label>
+                <input type="text" id="fSorumlu" placeholder="Ad Soyad">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tahmini Başlangıç</label>
+                    <input type="date" id="fBaslangic">
+                </div>
+                <div class="form-group">
+                    <label>Tahmini Bitiş</label>
+                    <input type="date" id="fBitis">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-outline" onclick="closeNewModal()">İptal</button>
+            <button class="btn btn-primary" onclick="saveDenetim()">Kaydet</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ── Helpers ──
+function getLS(k){try{return JSON.parse(localStorage.getItem(k))||[]}catch{return[]}}
+function setLS(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).substr(2,5)}
+function getMukellefAd(id){const m=getLS('mukellefler').find(x=>x.id===id);return m?m.unvan:'—'}
+
+function addAktivite(mesaj){
+    const a=getLS('aktiviteler');
+    a.push({mesaj,tarih:new Date().toISOString()});
+    setLS('aktiviteler',a);
+}
+
+// ── Checklists ──
+const checklistTemplates = {
+    'Tam Tasdik': [
+        'Bilanço kontrolü','Gelir tablosu kontrolü','Mizan incelemesi','Banka mutabakatları','Kasa kontrolü',
+        'Stok envanter kontrolü','Amortisman hesaplama','KDV beyanname kontrolü','Muhtasar beyanname kontrolü',
+        'Gelir/Kurumlar vergisi beyanname kontrolü','Ba-Bs form kontrolü','E-defter kontrolü','Transfer fiyatlandırması incelemesi'
+    ],
+    'Aylık KDV Denetimi': [
+        'KDV beyanname kontrolü','İndirilecek KDV listesi kontrolü','Satış faturaları kontrolü',
+        'Alış faturaları kontrolü','Ba-Bs form kontrolü','E-defter kontrolü',
+        'Banka mutabakatları','Mizan incelemesi','KDV iade hesaplama kontrolü'
+    ],
+    'Özel Amaçlı Rapor Denetimi': [
+        'Denetim kapsamı belirleme','İlgili hesap incelemeleri','Belge örnekleme kontrolü',
+        'Özel durum analizi','Karşılaştırmalı inceleme','Sonuç değerlendirmesi',
+        'Rapor taslağı hazırlama','Rapor son kontrolü'
+    ]
+};
+
+// ── Modal ──
+function openNewModal(){
+    const sel=document.getElementById('fMukellef');
+    sel.innerHTML='<option value="">Seçin</option>';
+    getLS('mukellefler').forEach(m=>{sel.innerHTML+=`<option value="${m.id}">${m.unvan}</option>`});
+    document.getElementById('newModal').classList.add('open');
+}
+function closeNewModal(){document.getElementById('newModal').classList.remove('open')}
+
+function saveDenetim(){
+    const tur=document.getElementById('fTur').value;
+    const mukellefId=document.getElementById('fMukellef').value;
+    const sorumlu=document.getElementById('fSorumlu').value.trim();
+    if(!tur||!mukellefId||!sorumlu){alert('Lütfen zorunlu alanları doldurun.');return}
+
+    const yil=document.getElementById('fYil').value;
+    const ay=document.getElementById('fAy').value;
+    const donem=ay?yil+'/'+ay:yil;
+
+    const checklist=(checklistTemplates[tur]||[]).map((label,i)=>({id:i,label,durum:'Yapılmadı',not:''}));
+
+    const d={
+        id:genId(),
+        tur,mukellefId,donem,sorumlu,
+        baslangicTarihi:document.getElementById('fBaslangic').value,
+        bitisTarihi:document.getElementById('fBitis').value,
+        asama:'Planlama',
+        durum:'Devam Ediyor',
+        ilerleme:0,
+        checklist,
+        bulgular:[],
+        rapor:{durum:'Taslak',onayTarihi:'',onaylayan:'',notlar:''},
+        olusturma:new Date().toISOString()
+    };
+
+    const list=getLS('denetimler');
+    list.push(d);
+    setLS('denetimler',list);
+    addAktivite(`Yeni denetim oluşturuldu: ${getMukellefAd(mukellefId)} — ${tur}`);
+    closeNewModal();
+    document.getElementById('fTur').value='';
+    document.getElementById('fMukellef').value='';
+    document.getElementById('fSorumlu').value='';
+    renderList();
+}
+
+// ── List ──
+let currentId=null;
+
+function renderList(){
+    const all=getLS('denetimler');
+    const ft=document.getElementById('filtreTur').value;
+    const fa=document.getElementById('filtreAsama').value;
+    const fd=document.getElementById('filtreDurum').value;
+
+    let filtered=all;
+    if(ft)filtered=filtered.filter(d=>d.tur===ft);
+    if(fa)filtered=filtered.filter(d=>d.asama===fa);
+    if(fd)filtered=filtered.filter(d=>d.durum===fd);
+
+    const tbody=document.getElementById('denetimTbody');
+    const empty=document.getElementById('emptyState');
+
+    if(filtered.length===0){tbody.innerHTML='';empty.style.display='block';return}
+    empty.style.display='none';
+
+    tbody.innerHTML=filtered.map(d=>{
+        const bc=d.durum==='Tamamlandı'?'badge-tamamlandi':d.durum==='Beklemede'?'badge-beklemede':'badge-devam';
+        return `<tr class="clickable" onclick="openDetail('${d.id}')">
+            <td style="font-weight:600">${getMukellefAd(d.mukellefId)}</td>
+            <td>${d.tur}</td>
+            <td>${d.donem}</td>
+            <td>${d.asama}</td>
+            <td><div class="progress-bar"><div class="fill" style="width:${d.ilerleme}%"></div></div><span style="font-size:11px;color:var(--text2)">${d.ilerleme}%</span></td>
+            <td>${d.sorumlu}</td>
+            <td><span class="badge ${bc}">${d.durum}</span></td>
+        </tr>`
+    }).join('');
+}
+
+document.getElementById('filtreTur').addEventListener('change',renderList);
+document.getElementById('filtreAsama').addEventListener('change',renderList);
+document.getElementById('filtreDurum').addEventListener('change',renderList);
+
+// ── Detail ──
+function openDetail(id){
+    currentId=id;
+    document.getElementById('detailPanel').classList.add('open');
+    document.getElementById('listPanel').scrollIntoView({behavior:'smooth'});
+    renderDetail();
+}
+
+function closeDetail(){
+    currentId=null;
+    document.getElementById('detailPanel').classList.remove('open');
+}
+
+function getDenetim(){
+    return getLS('denetimler').find(d=>d.id===currentId);
+}
+
+function updateDenetim(fn){
+    const list=getLS('denetimler');
+    const idx=list.findIndex(d=>d.id===currentId);
+    if(idx===-1)return;
+    fn(list[idx]);
+    setLS('denetimler',list);
+    renderList();
+    renderDetail();
+}
+
+function deleteDenetim(){
+    if(!confirm('Bu denetim kaydını silmek istediğinize emin misiniz?'))return;
+    let list=getLS('denetimler');
+    list=list.filter(d=>d.id!==currentId);
+    setLS('denetimler',list);
+    addAktivite('Denetim kaydı silindi');
+    closeDetail();
+    renderList();
+}
+
+function switchTab(btn,tabId){
+    btn.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+}
+
+function renderDetail(){
+    const d=getDenetim();
+    if(!d)return;
+    document.getElementById('detailTitle').textContent=getMukellefAd(d.mukellefId)+' — '+d.tur;
+
+    // Tab 1: Planlama
+    document.getElementById('tabPlanlama').innerHTML=`
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group"><label>Denetim Türü</label><input value="${d.tur}" disabled></div>
+            <div class="form-group"><label>Mükellef</label><input value="${getMukellefAd(d.mukellefId)}" disabled></div>
+            <div class="form-group"><label>Dönem</label><input value="${d.donem}" disabled></div>
+            <div class="form-group"><label>Sorumlu</label><input value="${d.sorumlu}" id="dSorumlu" onchange="updateDenetim(x=>{x.sorumlu=this.value})"></div>
+            <div class="form-group"><label>Başlangıç Tarihi</label><input type="date" value="${d.baslangicTarihi||''}" onchange="updateDenetim(x=>{x.baslangicTarihi=this.value})"></div>
+            <div class="form-group"><label>Bitiş Tarihi</label><input type="date" value="${d.bitisTarihi||''}" onchange="updateDenetim(x=>{x.bitisTarihi=this.value})"></div>
+            <div class="form-group"><label>Aşama</label>
+                <select onchange="updateDenetim(x=>{x.asama=this.value})">
+                    ${['Planlama','Çalışma Kağıtları','Bulgular','Raporlama & Onay'].map(a=>`<option ${d.asama===a?'selected':''}>${a}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-group"><label>Durum</label>
+                <select onchange="updateDenetim(x=>{x.durum=this.value;if(this.value==='Tamamlandı')x.tamamlanmaTarihi=new Date().toISOString().slice(0,10)})">
+                    ${['Devam Ediyor','Beklemede','Tamamlandı'].map(a=>`<option ${d.durum===a?'selected':''}>${a}</option>`).join('')}
+                </select>
+            </div>
+        </div>`;
+
+    // Tab 2: Çalışma Kağıtları
+    const cl=d.checklist||[];
+    const done=cl.filter(c=>c.durum==='Yapıldı').length;
+    const applicable=cl.filter(c=>c.durum!=='Uygulanamaz').length;
+    const pct=applicable>0?Math.round(done/applicable*100):0;
+
+    document.getElementById('tabCalisma').innerHTML=`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <div><strong>İlerleme:</strong> ${pct}% (${done}/${applicable})</div>
+            <button class="btn btn-sm btn-primary" onclick="saveChecklist()">Kaydet</button>
+        </div>
+        <div class="progress-bar" style="height:8px;margin-bottom:20px"><div class="fill" style="width:${pct}%"></div></div>
+        <div id="checklistContainer">
+            ${cl.map((c,i)=>`
+                <div class="checklist-item">
+                    <select data-idx="${i}" class="cl-select">
+                        ${['Yapılmadı','Yapıldı','Uygulanamaz'].map(s=>`<option ${c.durum===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                    <div style="flex:1">
+                        <div class="cl-label">${c.label}</div>
+                        <textarea data-idx="${i}" class="cl-note" placeholder="Not ekle...">${c.not||''}</textarea>
+                    </div>
+                </div>
+            `).join('')}
+        </div>`;
+
+    // Tab 3: Bulgular
+    const bulgular=d.bulgular||[];
+    document.getElementById('tabBulgular').innerHTML=`
+        <div style="margin-bottom:20px">
+            <h3 style="font-size:14px;margin-bottom:12px;color:var(--lacivert)">Yeni Bulgu Ekle</h3>
+            <div class="form-row">
+                <div class="form-group"><label>Başlık *</label><input id="bBaslik"></div>
+                <div class="form-group"><label>Tür</label>
+                    <select id="bTur"><option>Kritik</option><option>Önemli</option><option>Öneri</option></select>
+                </div>
+            </div>
+            <div class="form-group"><label>Açıklama</label><textarea id="bAciklama"></textarea></div>
+            <div class="form-group"><label>Düzeltme Önerisi</label><textarea id="bOneri"></textarea></div>
+            <button class="btn btn-primary btn-sm" onclick="addBulgu()">Bulgu Ekle</button>
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin-bottom:16px">
+        <h3 style="font-size:14px;margin-bottom:12px;color:var(--lacivert)">Bulgular (${bulgular.length})</h3>
+        ${bulgular.length===0?'<div class="empty-state">Henüz bulgu eklenmemiş.</div>':bulgular.map((b,i)=>{
+            const bc=b.tur==='Kritik'?'badge-kritik':b.tur==='Önemli'?'badge-beklemede':'badge-oneri';
+            const sc=b.durum==='Kapatıldı'?'badge-tamamlandi':b.durum==='Müşteri Cevap Bekleniyor'?'badge-beklemede':'badge-devam';
+            return `<div class="bulgu-card">
+                <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:8px">
+                    <h4>${b.baslik} <span class="badge ${bc}" style="margin-left:6px">${b.tur}</span></h4>
+                    <select style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:inherit" onchange="updateBulguDurum(${i},this.value)">
+                        ${['Açık','Müşteri Cevap Bekleniyor','Kapatıldı'].map(s=>`<option ${b.durum===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                </div>
+                <p style="font-size:13px;color:var(--text2);margin-bottom:4px">${b.aciklama||''}</p>
+                ${b.oneri?`<p style="font-size:12px;color:var(--lacivert-acik)"><strong>Öneri:</strong> ${b.oneri}</p>`:''}
+                <span class="badge ${sc}" style="margin-top:6px">${b.durum}</span>
+            </div>`
+        }).join('')}`;
+
+    // Tab 4: Raporlama & Onay
+    const r=d.rapor||{};
+    document.getElementById('tabRapor').innerHTML=`
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div class="form-group"><label>Rapor Durumu</label>
+                <select id="rDurum" onchange="saveRapor()">
+                    ${['Taslak','İncelemede','Müşteriye Gönderildi','Onaylandı'].map(s=>`<option ${r.durum===s?'selected':''}>${s}</option>`).join('')}
+                </select>
+            </div>
+            <div class="form-group"><label>Onay Tarihi</label><input type="date" id="rOnayTarihi" value="${r.onayTarihi||''}" onchange="saveRapor()"></div>
+            <div class="form-group"><label>Onaylayan Kişi</label><input id="rOnaylayan" value="${r.onaylayan||''}" onchange="saveRapor()"></div>
+        </div>
+        <div class="form-group"><label>Notlar</label><textarea id="rNotlar" onchange="saveRapor()" rows="3">${r.notlar||''}</textarea></div>
+        <button class="btn btn-primary btn-sm" onclick="saveRapor()">Kaydet</button>`;
+}
+
+function saveChecklist(){
+    updateDenetim(d=>{
+        document.querySelectorAll('.cl-select').forEach(sel=>{
+            d.checklist[sel.dataset.idx].durum=sel.value;
+        });
+        document.querySelectorAll('.cl-note').forEach(ta=>{
+            d.checklist[ta.dataset.idx].not=ta.value;
+        });
+        const applicable=d.checklist.filter(c=>c.durum!=='Uygulanamaz').length;
+        const done=d.checklist.filter(c=>c.durum==='Yapıldı').length;
+        d.ilerleme=applicable>0?Math.round(done/applicable*100):0;
+    });
+    addAktivite(`Denetim çalışma kağıtları güncellendi: ${getMukellefAd(getDenetim().mukellefId)}`);
+}
+
+function addBulgu(){
+    const baslik=document.getElementById('bBaslik').value.trim();
+    if(!baslik){alert('Bulgu başlığı gereklidir.');return}
+    const bulgu={
+        baslik,
+        tur:document.getElementById('bTur').value,
+        aciklama:document.getElementById('bAciklama').value.trim(),
+        oneri:document.getElementById('bOneri').value.trim(),
+        durum:'Açık'
+    };
+    updateDenetim(d=>{d.bulgular=d.bulgular||[];d.bulgular.push(bulgu)});
+    addAktivite(`Denetim bulgular eklendi: ${baslik}`);
+}
+
+function updateBulguDurum(idx,val){
+    updateDenetim(d=>{d.bulgular[idx].durum=val});
+}
+
+function saveRapor(){
+    updateDenetim(d=>{
+        d.rapor={
+            durum:document.getElementById('rDurum').value,
+            onayTarihi:document.getElementById('rOnayTarihi').value,
+            onaylayan:document.getElementById('rOnaylayan').value,
+            notlar:document.getElementById('rNotlar').value
+        };
+    });
+}
+
+// ── Overlay ──
+document.getElementById('overlay').addEventListener('click',()=>{
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('open');
+});
+
+// ── Init ──
+renderList();
+</script>
+</body>
+</html>
